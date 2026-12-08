@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gato</title>
+    <!-- Подключаем готический шрифт -->
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -18,7 +22,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: 'UnifrakturMaguntia', serif;
             color: #ffffff;
             background-color: #111;
             user-select: none;
@@ -32,7 +36,7 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            z-index: -2;
+            z-index: -3;
         }
 
         .overlay {
@@ -42,29 +46,31 @@
             width: 100%;
             height: 100%;
             background: rgba(0, 0, 0, 0.35);
+            z-index: -2;
+        }
+
+        #snow-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
             z-index: -1;
         }
 
         #timer {
-            font-size: 5rem;
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
+            font-size: 5.5rem;
+            font-weight: 400;
+            letter-spacing: 3px;
             text-align: center;
-            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.75);
-        }
-
-        /* Скрываем любые рекламные плашки, которые хостинг дописывает в конец страницы */
-        body > *:not(#bg-photo):not(.overlay):not(#timer):not(script) {
-            display: none !important;
-            opacity: 0 !important;
-            visibility: hidden !important;
-            height: 0 !important;
-            pointer-events: none !important;
+            text-shadow: 0 4px 25px rgba(0, 0, 0, 0.85);
+            z-index: 1;
         }
 
         @media (max-width: 700px) {
             #timer {
-                font-size: 2.6rem;
+                font-size: 2.8rem;
             }
         }
     </style>
@@ -73,10 +79,12 @@
 
     <img id="bg-photo" src="gato.jpeg" alt="">
     <div class="overlay"></div>
+    <canvas id="snow-canvas"></canvas>
 
     <div id="timer">00d 00h 00m 00s</div>
 
     <script>
+        // 1. Обратный отсчёт до Нового года
         const timerEl = document.getElementById('timer');
 
         function updateCountdown() {
@@ -100,8 +108,53 @@
 
         updateCountdown();
         setInterval(updateCountdown, 1000);
+
+        // 2. Анимация падающего снега
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        const snowflakes = Array.from({ length: 120 }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 3 + 1,
+            speedY: Math.random() * 1.2 + 0.5,
+            speedX: Math.random() * 0.6 - 0.3,
+            opacity: Math.random() * 0.6 + 0.3
+        }));
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, width, height);
+
+            for (const flake of snowflakes) {
+                ctx.beginPath();
+                ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+                ctx.fill();
+
+                flake.y += flake.speedY;
+                flake.x += flake.speedX;
+
+                if (flake.y > height) {
+                    flake.y = -5;
+                    flake.x = Math.random() * width;
+                }
+                if (flake.x > width) flake.x = 0;
+                if (flake.x < 0) flake.x = width;
+            }
+
+            requestAnimationFrame(drawSnow);
+        }
+
+        drawSnow();
     </script>
 
 </body>
 </html>
-
