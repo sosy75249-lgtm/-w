@@ -1,107 +1,210 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gato</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>18th Birthday Countdown</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-        body {
-            height: 100vh;
-            width: 100vw;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            color: #ffffff;
-            background-color: #111;
-            user-select: none;
-            position: relative;
-        }
+    body {
+      min-height: 100vh;
+      /* Укажи точное имя и расширение своего файла с котом (например, gato.jpg или gato.png) */
+      background: #040a07 url('gato.jpg') no-repeat center center / cover;
+      font-family: 'Courier New', Courier, monospace;
+      color: #d8f3e5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
 
-        #bg-photo {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            z-index: -2;
-        }
+    /* Холст для летающих пылинок */
+    #dust-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
 
-        .overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.35);
-            z-index: -1;
-        }
+    /* Контейнер таймера по центру */
+    .countdown-wrapper {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 28px 36px;
+      border-radius: 16px;
+      background: rgba(5, 14, 10, 0.35);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border: 1px solid rgba(136, 212, 171, 0.14);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.65);
+    }
 
-        #timer {
-            font-size: 5rem;
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-            text-align: center;
-            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.75);
-        }
+    .headline {
+      font-size: clamp(1.3rem, 2.5vw, 2rem);
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin-bottom: 18px;
+      color: #bfe8d2;
+      text-shadow: 0 0 12px rgba(94, 194, 143, 0.45), 0 2px 6px rgba(0, 0, 0, 0.9);
+    }
 
-        /* Скрываем любые рекламные плашки, которые хостинг дописывает в конец страницы */
-        body > *:not(#bg-photo):not(.overlay):not(#timer):not(script) {
-            display: none !important;
-            opacity: 0 !important;
-            visibility: hidden !important;
-            height: 0 !important;
-            pointer-events: none !important;
-        }
+    .timer {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: clamp(12px, 2.5vw, 26px);
+      font-size: clamp(2.2rem, 5.5vw, 4.2rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #e6fff2;
+      text-shadow: 0 0 18px rgba(102, 217, 158, 0.5), 0 3px 10px rgba(0, 0, 0, 0.95);
+    }
 
-        @media (max-width: 700px) {
-            #timer {
-                font-size: 2.6rem;
-            }
-        }
-    </style>
+    .unit {
+      display: inline-flex;
+      align-items: baseline;
+    }
+
+    .suffix {
+      font-size: 0.45em;
+      margin-left: 3px;
+      color: #84bfa0;
+      font-weight: 600;
+      text-transform: lowercase;
+    }
+
+    @media (max-width: 600px) {
+      .countdown-wrapper {
+        padding: 20px 18px;
+        width: 92%;
+      }
+    }
+  </style>
 </head>
 <body>
 
-    <img id="bg-photo" src="gato.jpeg" alt="">
-    <div class="overlay"></div>
+  <canvas id="dust-canvas"></canvas>
 
-    <div id="timer">00d 00h 00m 00s</div>
+  <div class="countdown-wrapper">
+    <div class="headline" id="headline">yo turnin' 18 in:</div>
+    <div class="timer" id="timer">
+      <div class="unit"><span id="days">00</span><span class="suffix">d</span></div>
+      <div class="unit"><span id="hours">00</span><span class="suffix">h</span></div>
+      <div class="unit"><span id="minutes">00</span><span class="suffix">m</span></div>
+      <div class="unit"><span id="seconds">00</span><span class="suffix">s</span></div>
+    </div>
+  </div>
 
-    <script>
-        const timerEl = document.getElementById('timer');
+  <script>
+    // --- НАСТРОЙКА ДАТЫ ДР: 3 ФЕВРАЛЯ ---
+    const BDAY_MONTH = 2; // Февраль
+    const BDAY_DAY = 3;   // 3 число
 
-        function updateCountdown() {
-            const now = new Date();
-            const nextYear = now.getFullYear() + 1;
-            const newYearDate = new Date(nextYear, 0, 1, 0, 0, 0);
-            const diff = newYearDate - now;
+    function getTargetDate() {
+      const now = new Date();
+      let year = now.getFullYear();
+      let target = new Date(year, BDAY_MONTH - 1, BDAY_DAY, 0, 0, 0);
 
-            if (diff <= 0) {
-                timerEl.textContent = "00d 00h 00m 00s";
-                return;
-            }
+      if (now > target) {
+        target = new Date(year + 1, BDAY_MONTH - 1, BDAY_DAY, 0, 0, 0);
+      }
+      return target;
+    }
 
-            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-            const hours = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
-            const mins = String(Math.floor((diff / 1000 / 60) % 60)).padStart(2, '0');
-            const secs = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+    const targetDate = getTargetDate();
 
-            timerEl.textContent = `${days}d ${hours}h ${mins}m ${secs}s`;
-        }
+    function updateCountdown() {
+      const now = new Date();
+      const diff = targetDate - now;
 
-        updateCountdown();
-        setInterval(updateCountdown, 1000);
-    </script>
+      if (diff <= 0) {
+        document.getElementById('headline').textContent = "HAPPY 18TH BIRTHDAY!!";
+        document.getElementById('timer').style.display = 'none';
+        return;
+      }
 
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const minutes = Math.floor((diff / 1000 / 60) % 60);
+      const seconds = Math.floor((diff / 1000) % 60);
+
+      document.getElementById('days').textContent = String(days).padStart(2, '0');
+      document.getElementById('hours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
+      document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    // --- ХАОТИЧНЫЕ ПЫЛИНКИ В ВОЗДУХЕ ---
+    const canvas = document.getElementById('dust-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height, particles;
+
+    function initParticles() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      const count = Math.floor((width * height) / 14000); // плотность пылинок
+
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius: Math.random() * 1.8 + 0.5,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35 - 0.08, // легкий дрейф вверх
+        alpha: Math.random() * 0.5 + 0.15,
+        pulseSpeed: Math.random() * 0.02 + 0.005,
+        pulsePhase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (const p of particles) {
+        // Хаотичное блуждание (броуновское движение)
+        p.vx += (Math.random() - 0.5) * 0.02;
+        p.vy += (Math.random() - 0.5) * 0.02;
+
+        // Ограничиваем максимальную скорость, чтобы пылинки летали плавно
+        p.vx = Math.max(-0.5, Math.min(0.5, p.vx));
+        p.vy = Math.max(-0.5, Math.min(0.5, p.vy));
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        // Возврат с противоположного края экрана
+        if (p.x < 0) p.x = width;
+        if (p.x > width) p.x = 0;
+        if (p.y < 0) p.y = height;
+        if (p.y > height) p.y = 0;
+
+        // Плавное мерцание
+        p.pulsePhase += p.pulseSpeed;
+        const currentAlpha = p.alpha * (0.65 + 0.35 * Math.sin(p.pulsePhase));
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(175, 235, 200, ${currentAlpha})`;
+        ctx.fill();
+      }
+
+      requestAnimationFrame(animateParticles);
+    }
+
+    window.addEventListener('resize', initParticles);
+    initParticles();
+    animateParticles();
+  </script>
 </body>
 </html>
-
